@@ -1,0 +1,137 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Mail, Lock, ArrowRight } from "lucide-react";
+import Navbar from "@/components/Navbar";
+import { toast } from "react-hot-toast";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [loading, setLoading] = useState(false);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoading(true);
+
+    try {
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast.error(data.error || "Đăng nhập thất bại");
+        setLoading(false);
+        return;
+      }
+
+      toast.success("Đăng nhập thành công!");
+      setTimeout(() => {
+        window.location.href = "/";
+      }, 1000);
+    } catch (err) {
+      toast.error("Không thể kết nối đến máy chủ");
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div style={{ minHeight: "100vh", display: "flex", flexDirection: "column" }}>
+      <Navbar />
+      <div style={{ flex: 1, display: "flex", background: "var(--bg-card2)", paddingTop: 72 }}>
+        {/* Left Side - Form */}
+        <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "center", padding: "40px", position: "relative", zIndex: 10 }}>
+          <div style={{ maxWidth: 400, margin: "0 auto", width: "100%" }}>
+
+          <h1 style={{ fontSize: "2rem", fontWeight: 800, color: "var(--text-primary)", marginBottom: 8 }}>Đăng nhập</h1>
+          <p style={{ color: "var(--text-secondary)", marginBottom: 32 }}>Chào mừng bạn quay trở lại với TicketFlight.</p>
+
+          <form onSubmit={handleLogin} style={{ display: "flex", flexDirection: "column", gap: 20 }}>
+            <div>
+              <label style={{ display: "block", fontSize: 14, fontWeight: 600, color: "var(--text-primary)", marginBottom: 8 }}>Email</label>
+              <div style={{ position: "relative" }}>
+                <Mail size={18} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
+                <input
+                  type="email"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="Nhập email của bạn"
+                  style={{ width: "100%", background: "white", border: "1px solid var(--border)", borderRadius: 12, padding: "14px 14px 14px 44px", fontSize: 15, outline: "none", transition: "border-color 0.2s" }}
+                  onFocus={(e) => e.target.style.borderColor = "var(--primary)"}
+                  onBlur={(e) => e.target.style.borderColor = "var(--border)"}
+                />
+              </div>
+            </div>
+
+            <div>
+              <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 8 }}>
+                <label style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>Mật khẩu</label>
+                <Link href="/forgot-password" style={{ fontSize: 13, color: "var(--primary)", textDecoration: "none", fontWeight: 500 }}>Quên mật khẩu?</Link>
+              </div>
+              <div style={{ position: "relative" }}>
+                <Lock size={18} style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--text-secondary)" }} />
+                <input
+                  type="password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Nhập mật khẩu"
+                  style={{ width: "100%", background: "white", border: "1px solid var(--border)", borderRadius: 12, padding: "14px 14px 14px 44px", fontSize: 15, outline: "none", transition: "border-color 0.2s" }}
+                  onFocus={(e) => e.target.style.borderColor = "var(--primary)"}
+                  onBlur={(e) => e.target.style.borderColor = "var(--border)"}
+                />
+              </div>
+            </div>
+
+            <button
+              type="submit"
+              disabled={loading}
+              style={{
+                background: "var(--primary)",
+                color: "white",
+                border: "none",
+                borderRadius: 12,
+                padding: "14px",
+                fontSize: 16,
+                fontWeight: 700,
+                cursor: loading ? "not-allowed" : "pointer",
+                display: "flex",
+                justifyContent: "center",
+                alignItems: "center",
+                gap: 8,
+                marginTop: 8,
+                transition: "background 0.2s",
+                opacity: loading ? 0.7 : 1,
+              }}
+              onMouseEnter={(e) => { if (!loading) e.currentTarget.style.background = "var(--primary-dark)"; }}
+              onMouseLeave={(e) => { if (!loading) e.currentTarget.style.background = "var(--primary)"; }}
+            >
+              {loading ? "Đang xử lý..." : "Đăng nhập"}
+              {!loading && <ArrowRight size={18} />}
+            </button>
+          </form>
+
+          <div style={{ marginTop: 32, textAlign: "center", fontSize: 14, color: "var(--text-secondary)" }}>
+            Chưa có tài khoản? <Link href="/register" style={{ color: "var(--primary)", fontWeight: 600, textDecoration: "none" }}>Đăng ký ngay</Link>
+          </div>
+        </div>
+      </div>
+
+      {/* Right Side - Image/Banner */}
+      <div className="hidden lg:block" style={{ flex: 1, background: "var(--primary-dark)", position: "relative", overflow: "hidden" }}>
+        <div style={{ position: "absolute", inset: 0, background: "linear-gradient(135deg, rgba(16,185,129,0.8), rgba(4,120,87,0.9))", zIndex: 1 }}></div>
+        <div style={{ position: "absolute", inset: 0, backgroundImage: "url('https://images.unsplash.com/photo-1436491865332-7a61a109cc05?q=80&w=2074&auto=format&fit=crop')", backgroundSize: "cover", backgroundPosition: "center" }}></div>
+        <div style={{ position: "relative", zIndex: 2, height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", padding: "60px", color: "white" }}>
+          <h2 style={{ fontSize: "3rem", fontWeight: 800, marginBottom: 16, lineHeight: 1.1 }}>Khám phá<br/>thế giới cùng nhau.</h2>
+          <p style={{ fontSize: "1.1rem", opacity: 0.9, maxWidth: 400, lineHeight: 1.6 }}>Hàng ngàn chuyến bay đang chờ bạn. Đăng nhập ngay để nhận ưu đãi độc quyền dành riêng cho thành viên.</p>
+        </div>
+      </div>
+      </div>
+    </div>
+  );
+}

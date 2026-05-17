@@ -1,0 +1,217 @@
+generator client {
+  provider = "prisma-client-js"
+}
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ─── Airports ───────────────────────────────────────────────
+model Airport {
+  id        String   @id @default(cuid())
+  code      String   @unique // IATA code: HAN, SGN, DAD...
+  name      String   // Tên sân bay
+  city      String
+  country   String
+  timezone  String   @default("Asia/Ho_Chi_Minh")
+  latitude  Float?
+  longitude Float?
+  createdAt DateTime @default(now())
+
+  departures Flight[] @relation("DepartureAirport")
+  arrivals   Flight[] @relation("ArrivalAirport")
+
+  @@index([code])
+  @@map("airports")
+}
+
+// ─── Airlines ───────────────────────────────────────────────
+model Airline {
+  id        String   @id @default(cuid())
+  code      String   @unique // IATA code: VN, VJ, QH...
+  name      String
+  logo      String?  // URL logo
+  color     String   @default("#0066CC")
+  country   String   @default("Việt Nam")
+  createdAt DateTime @default(now())
+
+  flights Flight[]
+
+  @@map("airlines")
+}
+
+// ─── Flights ─────────────────────────────────────────────────
+model Flight {
+  id            String      @id @default(cuid())
+  flightNumber  String
+  airlineId     String
+  airline       Airline     @relation(fields: [airlineId], references: [id])
+  departureId   String
+  departure     Airport     @relation("DepartureAirport", fields: [departureId], references: [id])
+  arrivalId     String
+  arrival       Airport     @relation("ArrivalAirport", fields: [arrivalId], references: [id])
+  departureTime String      // "06:00"
+  arrivalTime   String      // "08:05"
+  flightDate    DateTime
+  aircraft      String      @default("Airbus A321")
+  stops         Int         @default(0)
+  status        FlightStatus @default(SCHEDULED)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+
+  prices    FlightPrice[]
+  bookings  Booking[]
+
+  @@unique([flightNumber, flightDate])
+  @@index([flightDate, departureId, arrivalId])
+  @@map("flights")
+}
+
+enum FlightStatus {
+  SCHEDULED
+  BOARDING
+  DEPARTED
+  ARRIVED
+  DELAYED
+  CANCELLED
+}
+
+// ─── Flight Prices ───────────────────────────────────────────
+model FlightPrice {
+  id          String    @id @default(cuid())
+  flightId    String
+  flight      Flight    @relation(fields: [flightId], references: [id], onDelete: Cascade)
+  seatClass   SeatClass
+  price       Int       // VND
+  totalSeats  Int
+  bookedSeats Int       @default(0)
+
+  @@unique([flightId, seatClass])
+  @@map("flight_prices")
+}
+
+enum SeatClass {
+  ECONOMY
+  BUSINESS
+  FIRST_CLASS
+}
+
+// ─── Users ───────────────────────────────────────────────────
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?
+  fullName     String
+  phone        String?
+  dateOfBirth  DateTime?
+  nationality  String    @default("Việt Nam")
+  passportNo   String?
+  avatarUrl    String?
+  provider     String    @default("email") // email | google | facebook
+  providerId   String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  bookings Booking[]
+
+  @@map("users")
+}
+
+// ─── Bookings ────────────────────────────────────────────────
+model Booking {
+  id              String        @id @default(cuid())
+  bookingCode     String        @unique @default(cuid())
+  userId          String?
+  user            User?         @relation(fields: [userId], references: [id])
+  flightId        String
+  flight          Flight        @relation(fields: [flightId], references: [id])
+  seatClass       SeatClass
+  totalAmount     Int           // VND
+  status          BookingStatus @default(PENDING)
+  contactEmail    String
+  contactPhone    String
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+
+  passengers Passenger[]
+  payment    Payment?
+
+  @@index([bookingCode])
+  @@index([contactEmail])
+  @@map("bookings")
+}
+
+enum BookingStatus {
+  PENDING
+  CONFIRMED
+  CANCELLED
+  REFUNDED
+}
+
+// ─── Passengers ──────────────────────────────────────────────
+model Passenger {
+  id           String          @id @default(cuid())
+  bookingId    String
+  booking      Booking         @relation(fields: [bookingId], references: [id], onDelete: Cascade)
+  type         PassengerType
+  firstName    String
+  lastName     String
+  dateOfBirth  DateTime?
+  passportNo   String?
+  nationality  String?
+  seatNumber   String?
+  ticketNumber String?         @unique @default(cuid())
+
+  @@map("passengers")
+}
+
+enum PassengerType {
+  ADULT
+  CHILD
+  INFANT
+}
+
+// ─── Payments ────────────────────────────────────────────────
+model Payment {
+  id            String        @id @default(cuid())
+  bookingId     String        @unique
+  booking       Booking       @relation(fields: [bookingId], references: [id])
+  amount        Int           // VND
+  method        PaymentMethod
+  status        PaymentStatus @default(PENDING)
+  transactionId String?
+  paidAt        DateTime?
+  createdAt     DateTime      @default(now())
+
+  @@map("payments")
+}
+
+enum PaymentMethod {
+  VNPAY
+  MOMO
+  CREDIT_CARD
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  SUCCESS
+  FAILED
+  REFUNDED
+}
+
+// ─── Flight Search Cache ─────────────────────────────────────
+model FlightSearchCache {
+  id          String   @id @default(cuid())
+  searchKey   String   @unique // e.g. "HAN-SGN-2026-01-20"
+  origin      String
+  destination String
+  date        DateTime
+  response    Json     // Normalized flight data
+  createdAt   DateTime @default(now())
+  expiresAt   DateTime
+
+  @@index([searchKey])
+  @@map("flight_search_cache")
+}
